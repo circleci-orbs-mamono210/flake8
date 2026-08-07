@@ -1,0 +1,22 @@
+---
+description: >
+  Check the checked out code with the default parameters. The job fails as
+  soon as flake8 reports a violation, and 'show-source' prints the offending
+  line so the failure is actionable from the log alone.
+usage:
+  version: 2.1
+  orbs:
+    flake8: orbss/flake8@x.y.z
+  jobs:
+    execute-flake8:
+      executor: flake8/default
+      steps:
+        - checkout
+        - flake8/install
+        - flake8/execute:
+            show-source: true
+            statistics: true
+  workflows:
+    use-my-orb:
+      jobs:
+        - execute-flake8

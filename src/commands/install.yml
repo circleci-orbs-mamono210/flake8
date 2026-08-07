@@ -1,0 +1,28 @@
+---
+description: >
+  Install flake8 with pip. Only needed when the executor image does not
+  bundle flake8 already, for example when running on 'cimg/python'.
+parameters:
+  plugins:
+    default: ''
+    description: >
+      Whitespace separated list of additional pip packages to install
+      alongside flake8, for example 'flake8-bugbear flake8-docstrings'.
+      flake8 plugins are ordinary packages, so each one is passed to pip as
+      a separate requirement and may carry its own version specifier, for
+      example 'flake8-bugbear==25.11.29'. Empty installs no plugins.
+    type: string
+  version:
+    default: ''
+    description: >
+      Version of flake8 to install, for example '7.3.0'. Empty installs the
+      latest release. Pinning is recommended, because a new flake8 release
+      can add checks and turn a green pipeline red.
+    type: string
+steps:
+  - run:
+      name: Install flake8
+      environment:
+        PARAM_PLUGINS: '<<parameters.plugins>>'
+        PARAM_VERSION: '<<parameters.version>>'
+      command: <<include(scripts/install.sh)>>

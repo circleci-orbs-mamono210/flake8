@@ -1,0 +1,9 @@
+---
+version: 2.1
+
+description: >
+  Run the flake8 style guide enforcement tool against Python source code.
+  The orb provides commands for installing and executing flake8,
+  together with a configurable Python executor.
+display:
+  source_url: "https://github.com/circleci-orbs-mamono210/flake8"

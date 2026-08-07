@@ -1,0 +1,29 @@
+---
+description: >
+  Add flake8 plugins and make the job depend on them. Plugins register extra
+  violation codes, so a job that silently loses one would keep passing with
+  fewer checks than intended. 'require-plugins' turns that into a hard
+  failure, and 'extend-selected-codes' enables the codes a plugin keeps off
+  by default.
+usage:
+  version: 2.1
+  orbs:
+    flake8: orbss/flake8@x.y.z
+  jobs:
+    execute-flake8:
+      executor: flake8/default
+      steps:
+        - checkout
+        - flake8/install:
+            plugins: flake8-bugbear flake8-docstrings
+            version: 7.3.0
+        - flake8/execute:
+            extend-ignored-codes: E203,W503
+            extend-selected-codes: B950
+            max-line-length: "100"
+            require-plugins: flake8-bugbear,flake8-docstrings
+            targets: src
+  workflows:
+    use-my-orb:
+      jobs:
+        - execute-flake8

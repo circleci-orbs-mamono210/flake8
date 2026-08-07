@@ -1,0 +1,444 @@
+version: 2.1
+
+orbs:
+  flake8: orbss/flake8@dev:<<pipeline.git.revision>>
+  orb-tools: circleci/orb-tools@11.1
+
+filters: &filters
+  tags:
+    only: /.*/
+
+commands:
+  verify-fixtures:
+    description: >
+      Fail early when the committed fixtures are missing. flake8 exits 0 when
+      it finds no Python files, so an empty checkout would make every test
+      pass for the wrong reason.
+    steps:
+      - run:
+          name: Verify test fixtures
+          command: |
+            set -euo pipefail
+
+            test -s tests/clean/compliant.py
+            test -s tests/clean/complexity.py
+            test -s tests/violations/spacing.py
+            test -s tests/violations/unused_import.py
+
+            echo 'Fixtures found:'
+            find tests -type f -name '*.py' -print
+
+  write-script-defaults:
+    description: >
+      Write the full set of PARAM_* defaults used by the tests that invoke
+      'src/scripts/execute.sh' directly. Those tests assert on behaviour the
+      orb command cannot express, such as a step that must fail, so they need
+      every parameter the command would otherwise supply.
+    steps:
+      - run:
+          name: Write execute.sh parameter defaults
+          command: |
+            set -euo pipefail
+
+            : > /tmp/execute-defaults.sh
+
+            for name in \
+              APPEND_CONFIG_FILE CONFIG_FILE EXCLUDED_PATHS \
+              EXTEND_EXCLUDED_PATHS EXTEND_IGNORED_CODES \
+              EXTEND_SELECTED_CODES EXTRA_ARGS FILENAME_PATTERNS FORMAT \
+              IGNORED_CODES JOBS MAX_COMPLEXITY MAX_DOC_LENGTH \
+              MAX_LINE_LENGTH OUTPUT_FILE PER_FILE_IGNORES REQUIRE_PLUGINS \
+              SELECTED_CODES; do
+              echo "export PARAM_${name}=''" >> /tmp/execute-defaults.sh
+            done
+
+            for name in \
+              COUNT DISABLE_NOQA DOCTESTS EXIT_ZERO ISOLATED SHOW_SOURCE \
+              STATISTICS VERBOSE; do
+              echo "export PARAM_${name}='false'" >> /tmp/execute-defaults.sh
+            done
+
+            {
+              echo "export PARAM_COLOR='auto'"
+              echo "export PARAM_TARGETS='.'"
+              echo "export PARAM_TEE='true'"
+            } >> /tmp/execute-defaults.sh
+
+            echo 'Defaults written:'
+            cat /tmp/execute-defaults.sh
+
+jobs:
+  command-tests:
+    executor: flake8/default
+    steps:
+      - checkout
+      - verify-fixtures
+
+      - flake8/install
+
+      # The clean fixture has no violations, so the default parameters must
+      # pass.
+      - flake8/execute:
+          targets: tests/clean
+
+  parameter-tests:
+    executor: flake8/default
+    steps:
+      - checkout
+      - verify-fixtures
+      - write-script-defaults
+
+      - flake8/install:
+          version: "7.3.0"
+
+      # A matching require-plugins must not disturb a passing run. mccabe,
+      # pycodestyle and pyflakes ship with flake8 itself.
+      - flake8/execute:
+          require-plugins: mccabe,pycodestyle,pyflakes
+          targets: tests/clean
+
+      # The clean fixture stops being clean at a shorter line length, so
+      # E501 in the report is what proves max-line-length reached flake8.
+      - flake8/execute:
+          color: never
+          exit-zero: true
+          max-line-length: "40"
+          output-file: reports/line-length.txt
+          show-source: true
+          targets: tests/clean/compliant.py
+
+      - run:
+          name: Verify max-line-length changed the outcome
+          command: |
+            set -euo pipefail
+
+            test -s reports/line-length.txt
+
+            echo 'Report contents:'
+            cat reports/line-length.txt
+
+            grep -q 'E501 line too long' reports/line-length.txt
+
+            if grep -q "$(printf '\033')" reports/line-length.txt; then
+              echo 'Report contains ANSI escape sequences despite color: never'
+              exit 1
+            fi
+
+      # flake8 opens the output file in append mode. Re-running the same step
+      # must replace the report rather than stack a second copy on top.
+      - flake8/execute:
+          color: never
+          exit-zero: true
+          max-line-length: "40"
+          output-file: reports/line-length.txt
+          show-source: true
+          targets: tests/clean/compliant.py
+
+      - run:
+          name: Verify the report is truncated between runs
+          command: |
+            set -euo pipefail
+
+            echo 'Report contents:'
+            cat reports/line-length.txt
+
+            occurrences="$(grep -c 'E501 line too long' reports/line-length.txt)"
+
+            if [ "${occurrences}" -ne 6 ]; then
+              echo "Expected 6 E501 lines, got ${occurrences}"
+              exit 1
+            fi
+
+      # The complexity check is disabled by default, so C901 here proves
+      # max-complexity reached flake8.
+      - flake8/execute:
+          color: never
+          exit-zero: true
+          max-complexity: "3"
+          output-file: reports/complexity.txt
+          targets: tests/clean
+
+      - run:
+          name: Verify max-complexity changed the outcome
+          command: |
+            set -euo pipefail
+
+            echo 'Report contents:'
+            cat reports/complexity.txt
+
+            grep -q 'C901' reports/complexity.txt
+
+      # spacing.py violates E231 only, so this passes if and only if
+      # extend-ignored-codes is honoured.
+      - flake8/execute:
+          extend-ignored-codes: E231
+          targets: tests/violations/spacing.py
+
+      # unused_import.py violates F401 only, and spacing.py violates E231
+      # only. Selecting F must therefore report the first and drop the
+      # second.
+      - flake8/execute:
+          color: never
+          exit-zero: true
+          output-file: reports/select.txt
+          selected-codes: F
+          statistics: true
+          targets: tests/violations
+
+      - run:
+          name: Verify selected-codes limited the report
+          command: |
+            set -euo pipefail
+
+            echo 'Report contents:'
+            cat reports/select.txt
+
+            grep -q 'F401' reports/select.txt
+
+            if grep -q 'E231' reports/select.txt; then
+              echo 'selected-codes did not limit the reported codes'
+              exit 1
+            fi
+
+      # Directory scanning plus exclusion. Only tests/clean survives, so this
+      # passes only when extend-excluded-paths is applied.
+      - flake8/execute:
+          extend-excluded-paths: tests/violations
+          targets: tests
+
+      # per-file-ignores carries whitespace inside a single value, so this
+      # also proves the parameter is passed as one argument.
+      - flake8/execute:
+          per-file-ignores: "tests/violations/spacing.py:E231 tests/violations/unused_import.py:F401"
+          targets: tests/violations
+
+      # Smoke test for argument construction: whitespace separated targets,
+      # --count, --statistics, --jobs and --verbose together.
+      - flake8/execute:
+          count: true
+          jobs: "2"
+          statistics: true
+          targets: tests/clean tests/clean/compliant.py
+          verbose: true
+
+      # Verify that multiple extra arguments are split and passed to flake8.
+      # Both options leave the reported violations untouched, so the step
+      # only fails if the splitting itself is broken.
+      - flake8/execute:
+          extra-args: --benchmark --indent-size 4
+          targets: tests/clean
+
+      - store_artifacts:
+          path: reports
+
+      # 'tee' is what puts the report in the job log. With it disabled the
+      # report must reach the file only.
+      - run:
+          name: Verify tee controls the log output
+          command: |
+            set -euo pipefail
+
+            source /tmp/execute-defaults.sh
+
+            set +e
+            output="$(
+              PARAM_COLOR='never' \
+              PARAM_EXIT_ZERO='true' \
+              PARAM_OUTPUT_FILE='reports/no-tee.txt' \
+              PARAM_TARGETS='tests/violations' \
+              PARAM_TEE='false' \
+                bash src/scripts/execute.sh
+            )"
+            status=$?
+            set -e
+
+            printf '%s\n' "${output}"
+
+            if [ "${status}" -ne 0 ]; then
+              echo "Expected exit-zero to succeed, got ${status}"
+              exit 1
+            fi
+
+            if printf '%s\n' "${output}" | grep -q 'F401'; then
+              echo 'Report reached the log even though tee was disabled'
+              exit 1
+            fi
+
+            grep -q 'F401' reports/no-tee.txt
+
+            echo 'tee correctly controlled the log output.'
+
+      # flake8 accepts --isolated together with --config and then drops
+      # --config silently, so the orb refuses the combination instead.
+      - run:
+          name: Verify isolated and config-file cannot be combined
+          command: |
+            set -euo pipefail
+
+            source /tmp/execute-defaults.sh
+
+            set +e
+            PARAM_CONFIG_FILE='setup.cfg' \
+            PARAM_ISOLATED='true' \
+            PARAM_TARGETS='tests/clean' \
+              bash src/scripts/execute.sh
+            status=$?
+            set -e
+
+            if [ "${status}" -eq 0 ]; then
+              echo 'The isolated/config-file combination was accepted'
+              exit 1
+            fi
+
+            echo 'The isolated/config-file combination correctly failed.'
+
+      # flake8 reports a missing plugin and a missing config file as critical
+      # failures rather than violations, so exit-zero must not mask either.
+      - run:
+          name: Verify exit-zero does not mask critical failures
+          command: |
+            set -euo pipefail
+
+            source /tmp/execute-defaults.sh
+
+            set +e
+            PARAM_EXIT_ZERO='true' \
+            PARAM_REQUIRE_PLUGINS='flake8-orb-does-not-exist' \
+            PARAM_TARGETS='tests/clean' \
+              bash src/scripts/execute.sh
+            plugin_status=$?
+
+            PARAM_CONFIG_FILE='no-such-config.cfg' \
+            PARAM_EXIT_ZERO='true' \
+            PARAM_TARGETS='tests/clean' \
+              bash src/scripts/execute.sh
+            config_status=$?
+            set -e
+
+            if [ "${plugin_status}" -eq 0 ]; then
+              echo 'A missing required plugin was masked by exit-zero'
+              exit 1
+            fi
+
+            if [ "${config_status}" -eq 0 ]; then
+              echo 'A missing config file was masked by exit-zero'
+              exit 1
+            fi
+
+            echo 'Critical failures correctly remained failures.'
+
+      # Verify that targets and extra-args are split into arrays without Bash
+      # pathname expansion. Both values below match files/directories in the
+      # checkout if normal glob expansion is accidentally performed.
+      - run:
+          name: Verify argument splitting does not expand globs
+          command: |
+            set -euo pipefail
+
+            source /tmp/execute-defaults.sh
+
+            set +e
+            output="$(
+              PARAM_EXIT_ZERO='true' \
+              PARAM_EXTRA_ARGS='--extend-exclude *.pyi' \
+              PARAM_TARGETS='tests/*' \
+                bash src/scripts/execute.sh 2>&1
+            )"
+            status=$?
+            set -e
+
+            printf '%s\n' "${output}"
+            echo "flake8 exit status: ${status}"
+
+            command_line="$(
+              printf '%s\n' "${output}" |
+                grep '^Command:' |
+                head -n 1
+            )"
+
+            if [ -z "${command_line}" ]; then
+              echo 'Command line was not printed'
+              exit 1
+            fi
+
+            # printf %q escapes the literal '*' as '\*'. If Bash expanded the
+            # globs before invoking flake8, these strings would not exist.
+            if ! printf '%s\n' "${command_line}" |
+              grep -Fq -- '--extend-exclude \*.pyi'; then
+              echo 'extra-args glob was expanded unexpectedly'
+              exit 1
+            fi
+
+            if ! printf '%s\n' "${command_line}" |
+              grep -Fq -- 'tests/\*'; then
+              echo 'targets glob was expanded unexpectedly'
+              exit 1
+            fi
+
+            echo 'Globs were preserved as literal flake8 arguments.'
+
+  install-tests:
+    docker:
+      - image: cimg/python:3.13
+    steps:
+      - checkout
+      - verify-fixtures
+
+      - flake8/install:
+          plugins: flake8-bugbear
+          version: "7.3.0"
+
+      # The plugin installed above has to satisfy require-plugins, which is
+      # what proves the plugins parameter reached pip.
+      - flake8/execute:
+          require-plugins: flake8-bugbear
+          targets: tests/clean
+
+  resource-class-test:
+    executor:
+      name: flake8/default
+      resource_class: medium
+    steps:
+      - checkout
+      - verify-fixtures
+
+      - flake8/install:
+          version: "7.3.0"
+
+      - flake8/execute:
+          targets: tests/clean
+
+workflows:
+  test-deploy:
+    jobs:
+      - command-tests:
+          filters: *filters
+
+      - parameter-tests:
+          filters: *filters
+
+      - install-tests:
+          filters: *filters
+
+      - resource-class-test:
+          filters: *filters
+
+      - orb-tools/pack:
+          filters: *filters
+
+      - orb-tools/publish:
+          orb-name: orbss/flake8
+          vcs-type: << pipeline.project.type >>
+          pub-type: production
+          requires:
+            - orb-tools/pack
+            - command-tests
+            - install-tests
+            - parameter-tests
+            - resource-class-test
+          context: CIRCLECI_ORBS
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/

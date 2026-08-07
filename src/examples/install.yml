@@ -1,0 +1,26 @@
+---
+description: >
+  Run flake8 on an executor that does not bundle it, such as the CircleCI
+  Python convenience image. Pinning the version keeps the result
+  reproducible, because a new flake8 release can add checks that report
+  violations in code which used to pass. Options are read from the
+  '[flake8]' section of the config file.
+usage:
+  version: 2.1
+  orbs:
+    flake8: orbss/flake8@x.y.z
+  jobs:
+    execute-flake8:
+      docker:
+        - image: cimg/python:3.13
+      steps:
+        - checkout
+        - flake8/install:
+            version: 7.3.0
+        - flake8/execute:
+            config-file: setup.cfg
+            targets: src tests
+  workflows:
+    use-my-orb:
+      jobs:
+        - execute-flake8

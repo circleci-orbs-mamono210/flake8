@@ -1,0 +1,247 @@
+---
+description: >
+  Execute flake8
+parameters:
+  append-config-file:
+    default: ''
+    description: >
+      Path of an extra config file read in addition to the ones flake8 finds
+      on its own (flake8 '--append-config'). It is read last, so it takes
+      precedence over the discovered files.
+    type: string
+  color:
+    default: auto
+    description: >
+      Colour the output (flake8 '--color'). 'auto' passes no flag, so
+      flake8's own default and any config file setting apply, and flake8
+      emits no colour because the CircleCI shell is not a TTY. 'always' is
+      useful on CircleCI, where the log renders ANSI colours.
+    enum: ["auto", "always", "never"]
+    type: enum
+  config-file:
+    default: ''
+    description: >
+      Path of the authoritative config file (flake8 '--config'). Every other
+      config file is then ignored. Empty lets flake8 discover 'setup.cfg',
+      'tox.ini' and '.flake8' from the project root. Cannot be combined with
+      'isolated'.
+    type: string
+  count:
+    default: false
+    description: >
+      Print the total number of reported violations (flake8 '--count').
+      The total goes to standard output even when 'output-file' is set.
+    type: boolean
+  disable-noqa:
+    default: false
+    description: >
+      Report violations on lines ending in '# noqa' as well
+      (flake8 '--disable-noqa'). Useful for auditing how many suppressions a
+      project carries.
+    type: boolean
+  doctests:
+    default: false
+    description: >
+      Also check the syntax of doctests (flake8 '--doctests').
+    type: boolean
+  excluded-paths:
+    default: ''
+    description: >
+      Comma separated list of files or directories to exclude
+      (flake8 '--exclude'). This REPLACES flake8's built in exclusion list,
+      which covers '.git', '__pycache__', '.tox', '.nox', '.eggs' and
+      similar, so prefer 'extend-excluded-paths' unless that is intended.
+    type: string
+  exit-zero:
+    default: false
+    description: >
+      Exit with 0 even when flake8 reports violations (flake8 '--exit-zero').
+      Configuration errors and missing required plugins still fail the step,
+      because flake8 treats those as critical failures rather than
+      violations. Note that E902 (file not found) and E999 (syntax error) are
+      reported as violations, so they are masked as well.
+    type: boolean
+  extend-excluded-paths:
+    default: ''
+    description: >
+      Comma separated list of extra files and directories to exclude on top
+      of flake8's built in list (flake8 '--extend-exclude').
+    type: string
+  extend-ignored-codes:
+    default: ''
+    description: >
+      Comma separated list of violation codes to add to flake8's default
+      ignore list (flake8 '--extend-ignore'), for example 'E203,W503'.
+    type: string
+  extend-selected-codes:
+    default: ''
+    description: >
+      Comma separated list of violation codes to add to the default
+      selection (flake8 '--extend-select'), for example 'B950'. Unlike
+      'selected-codes' this keeps the default ignore list intact.
+    type: string
+  extra-args:
+    default: ''
+    description: >
+      Extra arguments appended to the flake8 invocation verbatim, for
+      options this command does not expose, for example '--hang-closing' or
+      '--benchmark'.
+    type: string
+  filename-patterns:
+    default: ''
+    description: >
+      Comma separated list of glob patterns selecting which filenames are
+      checked during recursive searches (flake8 '--filename'). Empty keeps
+      flake8's default of '*.py', so add '*.pyi' here to include stubs.
+    type: string
+  format:
+    default: ''
+    description: >
+      Output format (flake8 '--format'). Accepts a built in formatter such
+      as 'default' or 'pylint', a formatter supplied by a plugin, or a
+      %-style format string. Empty keeps flake8's default formatter.
+    type: string
+  ignored-codes:
+    default: ''
+    description: >
+      Comma separated list of violation codes to ignore (flake8 '--ignore').
+      This REPLACES flake8's default ignore list, which covers
+      'E121,E123,E126,E226,E24,E704,W503,W504', so prefer
+      'extend-ignored-codes' unless that is intended.
+    type: string
+  isolated:
+    default: false
+    description: >
+      Ignore every config file (flake8 '--isolated'), so only the parameters
+      of this command decide the outcome. Cannot be combined with
+      'config-file'.
+    type: boolean
+  jobs:
+    default: ''
+    description: >
+      Number of subprocesses used to run the checks (flake8 '--jobs'). Empty
+      keeps flake8's default of 'auto', which detects the available
+      processors and can exceed the CPU quota of a small resource class.
+    type: string
+  max-complexity:
+    default: ''
+    description: >
+      McCabe complexity threshold above which C901 is reported
+      (flake8 '--max-complexity'). Empty leaves the complexity check
+      disabled, which is flake8's default.
+    type: string
+  max-doc-length:
+    default: ''
+    description: >
+      Maximum allowed length of documentation and comment lines
+      (flake8 '--max-doc-length'). Empty leaves W505 disabled, which is
+      flake8's default.
+    type: string
+  max-line-length:
+    default: ''
+    description: >
+      Maximum allowed line length (flake8 '--max-line-length'). Empty keeps
+      flake8's default of 79 or the value from the config file.
+    type: string
+  output-file:
+    default: ''
+    description: >
+      Write the report to this path so it can be stored as an artifact
+      (flake8 '--output-file'). Parent directories are created, and the file
+      is truncated first so a repeated step does not append to an earlier
+      report. Combine with 'color: never' to keep the file free of ANSI
+      escape sequences.
+    type: string
+  per-file-ignores:
+    default: ''
+    description: >
+      Whitespace separated list of 'pattern:codes' pairs applying different
+      ignore lists to different files (flake8 '--per-file-ignores'), for
+      example '__init__.py:F401 tests/*:S101'. Passed to flake8 as a single
+      argument.
+    type: string
+  require-plugins:
+    default: ''
+    description: >
+      Comma separated list of plugin package names that must be installed
+      before the checks run (flake8 '--require-plugins'), for example
+      'flake8-bugbear'. A missing plugin is a critical failure, so it is
+      never masked by 'exit-zero'.
+    type: string
+  selected-codes:
+    default: ''
+    description: >
+      Comma separated list limiting the reported violations to the codes
+      prefix matched by this list (flake8 '--select'), for example 'E,F'.
+      This also replaces the default ignore list, so codes such as E226 that
+      are normally ignored start being reported.
+    type: string
+  show-source:
+    default: false
+    description: >
+      Print the offending source line under each violation
+      (flake8 '--show-source'). Makes a failure actionable without opening
+      the file.
+    type: boolean
+  statistics:
+    default: false
+    description: >
+      Print a count per violation code after the report
+      (flake8 '--statistics').
+    type: boolean
+  targets:
+    default: '.'
+    description: >
+      Whitespace separated list of source files or directories to check.
+    type: string
+  tee:
+    default: true
+    description: >
+      When 'output-file' is set, also print the report to the CircleCI log
+      (flake8 '--tee'). Without it flake8 writes to the file only, and the
+      job log stays empty.
+    type: boolean
+  verbose:
+    default: false
+    description: >
+      Print more information about what flake8 is doing (flake8
+      '--verbose'), including which config file was used. Helpful when an
+      exclusion pattern does not behave as expected.
+    type: boolean
+steps:
+  - run:
+      name: Show flake8 version
+      command: <<include(scripts/show-version.sh)>>
+  - run:
+      name: Execute flake8
+      environment:
+        PARAM_APPEND_CONFIG_FILE: '<<parameters.append-config-file>>'
+        PARAM_COLOR: '<<parameters.color>>'
+        PARAM_CONFIG_FILE: '<<parameters.config-file>>'
+        PARAM_COUNT: '<<parameters.count>>'
+        PARAM_DISABLE_NOQA: '<<parameters.disable-noqa>>'
+        PARAM_DOCTESTS: '<<parameters.doctests>>'
+        PARAM_EXCLUDED_PATHS: '<<parameters.excluded-paths>>'
+        PARAM_EXIT_ZERO: '<<parameters.exit-zero>>'
+        PARAM_EXTEND_EXCLUDED_PATHS: '<<parameters.extend-excluded-paths>>'
+        PARAM_EXTEND_IGNORED_CODES: '<<parameters.extend-ignored-codes>>'
+        PARAM_EXTEND_SELECTED_CODES: '<<parameters.extend-selected-codes>>'
+        PARAM_EXTRA_ARGS: '<<parameters.extra-args>>'
+        PARAM_FILENAME_PATTERNS: '<<parameters.filename-patterns>>'
+        PARAM_FORMAT: '<<parameters.format>>'
+        PARAM_IGNORED_CODES: '<<parameters.ignored-codes>>'
+        PARAM_ISOLATED: '<<parameters.isolated>>'
+        PARAM_JOBS: '<<parameters.jobs>>'
+        PARAM_MAX_COMPLEXITY: '<<parameters.max-complexity>>'
+        PARAM_MAX_DOC_LENGTH: '<<parameters.max-doc-length>>'
+        PARAM_MAX_LINE_LENGTH: '<<parameters.max-line-length>>'
+        PARAM_OUTPUT_FILE: '<<parameters.output-file>>'
+        PARAM_PER_FILE_IGNORES: '<<parameters.per-file-ignores>>'
+        PARAM_REQUIRE_PLUGINS: '<<parameters.require-plugins>>'
+        PARAM_SELECTED_CODES: '<<parameters.selected-codes>>'
+        PARAM_SHOW_SOURCE: '<<parameters.show-source>>'
+        PARAM_STATISTICS: '<<parameters.statistics>>'
+        PARAM_TARGETS: '<<parameters.targets>>'
+        PARAM_TEE: '<<parameters.tee>>'
+        PARAM_VERBOSE: '<<parameters.verbose>>'
+      command: <<include(scripts/execute.sh)>>
