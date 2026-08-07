@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-08-08
+
+### Fixed
+
+* Fixed the flake8 version reporting script to invoke `flake8 --version` directly as documented since version 1.0.0.
+* Removed the remaining dependency on `grep`, GNU grep colour options and `GREP_COLORS` from `src/scripts/show-version.sh`.
+* Fixed an implementation mismatch between the version 1.0.0 release notes and the actual version reporting script.
+
 ## [1.0.1] - 2026-08-08
 
 ### Fixed
@@ -78,9 +86,9 @@ Initial release of the flake8 CircleCI Orb.
 * Prevented a repeated `output-file` step from appending to an earlier report, because flake8 opens the file in append mode.
 * Prevented unintended Bash pathname expansion when parsing `targets` and `extra-args`.
 
-[Unreleased]: https://github.com/circleci-orbs-mamono210/flake8/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/circleci-orbs-mamono210/flake8/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/circleci-orbs-mamono210/flake8/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/circleci-orbs-mamono210/flake8/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/circleci-orbs-mamono210/flake8/compare/v0.0.2...v1.0.0
 [0.0.2]: https://github.com/circleci-orbs-mamono210/flake8/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/circleci-orbs-mamono210/flake8/releases/tag/v0.0.1
-
