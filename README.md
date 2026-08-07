@@ -6,20 +6,20 @@ A CircleCI Orb for running [flake8](https://flake8.pycqa.org/), the Python style
 
 This Orb provides:
 
-- A command for installing flake8 and its plugins with `pip`
-- A command for executing flake8
-- A configurable Python executor
-- Code selection and ignore lists, including per-file ignores
-- Line length, doc length and McCabe complexity thresholds
-- Include, exclude and extend-exclude patterns
-- Report capture to a file for storage as a build artifact
-- Support for `setup.cfg`, `tox.ini`, `.flake8` and other flake8 configuration files
+* A command for installing flake8 and its plugins with `python -m pip`
+* A command for executing flake8
+* A configurable Python executor
+* Code selection and ignore lists, including per-file ignores
+* Line length, doc length and McCabe complexity thresholds
+* Include, exclude and extend-exclude patterns
+* Report capture to a file for storage as a build artifact
+* Support for `setup.cfg`, `tox.ini`, `.flake8` and other flake8 configuration files
 
 ## Orb Registry
 
 The published Orb, parameter reference and generated examples are available in the CircleCI Orb Registry:
 
-<https://circleci.com/developer/orbs/orb/orbss/flake8>
+https://circleci.com/developer/orbs/orb/orbss/flake8
 
 ## Quick Start
 
@@ -29,7 +29,7 @@ The default executor uses a CircleCI Python convenience image. flake8 is not pre
 version: 2.1
 
 orbs:
-  flake8: orbss/flake8@0.0.1
+  flake8: orbss/flake8@0.0.2
 
 jobs:
   execute-flake8:
@@ -51,11 +51,13 @@ By default, flake8 checks the current working directory recursively and the job 
 
 The commands can be used with an existing Docker executor. Run `flake8/install` when the selected image does not already provide flake8.
 
+`flake8/install` invokes pip through `python -m pip`, so packages are installed into the Python environment associated with the `python` command in the executor.
+
 ```yaml
 version: 2.1
 
 orbs:
-  flake8: orbss/flake8@0.0.1
+  flake8: orbss/flake8@0.0.2
 
 jobs:
   execute-flake8:
@@ -189,6 +191,8 @@ flake8 plugins are ordinary pip packages that register additional violation code
     version: "7.3.0"
 ```
 
+The installation command uses `python -m pip`, ensuring that flake8 and its plugins are installed into the Python environment associated with the executor's `python` command.
+
 A job that silently loses a plugin keeps passing with fewer checks than intended. `require-plugins` turns that into a hard failure:
 
 ```yaml
@@ -219,7 +223,7 @@ Use `output-file` to write the report to a file. The parent directory is created
 version: 2.1
 
 orbs:
-  flake8: orbss/flake8@0.0.1
+  flake8: orbss/flake8@0.0.2
 
 jobs:
   execute-flake8:
@@ -252,8 +256,8 @@ workflows:
 
 Two details are worth knowing about `output-file`:
 
-- flake8 writes to the file **instead of** standard output. The `tee` parameter, which defaults to `true`, restores the report in the job log as well. Set it to `false` when the log should stay quiet.
-- flake8 opens the file in append mode, so two steps writing to the same path would stack their reports. The Orb truncates the file first, so each step produces a self-contained artifact.
+* flake8 writes to the file **instead of** standard output. The `tee` parameter, which defaults to `true`, restores the report in the job log as well. Set it to `false` when the log should stay quiet.
+* flake8 opens the file in append mode, so two steps writing to the same path would stack their reports. The Orb truncates the file first, so each step produces a self-contained artifact.
 
 The `count` total is the one piece of output flake8 always sends to standard output, even when `output-file` is set.
 
@@ -261,11 +265,11 @@ The `count` total is the one piece of output flake8 always sends to standard out
 
 flake8 returns the following exit codes when used by this Orb:
 
-| Code | Meaning |
-| ---- | ------- |
-| 0    | No violations reported |
+| Code | Meaning                                                                                                      |
+| ---- | ------------------------------------------------------------------------------------------------------------ |
+| 0    | No violations reported                                                                                       |
 | 1    | Violations reported, or a critical failure such as a missing configuration file or a missing required plugin |
-| 2    | Command-line usage error |
+| 2    | Command-line usage error                                                                                     |
 
 `exit-zero` applies to reported violations only. Configuration errors, missing required plugins and command-line errors continue to fail the step, so `exit-zero` cannot hide a broken setup.
 
@@ -275,48 +279,50 @@ It does, however, mask `E902` (file not found) and `E999` (syntax error), becaus
 
 ### `flake8/install`
 
-Installs flake8 using `pip`.
+Installs flake8 and optional plugins using `python -m pip`.
 
-| Parameter | Type   | Default | Description |
-| --------- | ------ | ------- | ----------- |
+Using `python -m pip` ensures that packages are installed into the Python environment associated with the executor's `python` command instead of relying on whichever standalone `pip` executable appears first in `PATH`.
+
+| Parameter | Type   | Default | Description                                                   |
+| --------- | ------ | ------- | ------------------------------------------------------------- |
 | `plugins` | string | `""`    | Whitespace-separated pip packages to install alongside flake8 |
-| `version` | string | `""`    | flake8 version to install; empty installs the latest release |
+| `version` | string | `""`    | flake8 version to install; empty installs the latest release  |
 
 ### `flake8/execute`
 
 Runs flake8 against the selected source files or directories.
 
-| Parameter | Type | Default | Description |
-| --------- | ---- | ------- | ----------- |
-| `append-config-file` | string | `""` | Extra configuration file read in addition to the discovered ones |
-| `color` | enum | `auto` | Colour the output: `auto`, `always` or `never` |
-| `config-file` | string | `""` | Authoritative configuration file; every other file is ignored |
-| `count` | boolean | `false` | Print the total number of violations to standard output |
-| `disable-noqa` | boolean | `false` | Report violations on `# noqa` lines as well |
-| `doctests` | boolean | `false` | Also check the syntax of doctests |
-| `excluded-paths` | string | `""` | Comma-separated exclusion globs, replaces the built-in list |
-| `exit-zero` | boolean | `false` | Exit successfully when violations are reported; critical failures still fail |
-| `extend-excluded-paths` | string | `""` | Comma-separated exclusion globs, added to the built-in list |
-| `extend-ignored-codes` | string | `""` | Codes added to the default ignore list |
-| `extend-selected-codes` | string | `""` | Codes added to the default selection |
-| `extra-args` | string | `""` | Whitespace-separated additional flake8 arguments; shell quoting and glob expansion are not evaluated |
-| `filename-patterns` | string | `""` | Comma-separated filename globs visited during recursive searches |
-| `format` | string | `""` | Output formatter or `%`-style format string |
-| `ignored-codes` | string | `""` | Codes to ignore, replaces the default ignore list |
-| `isolated` | boolean | `false` | Ignore every configuration file |
-| `jobs` | string | `""` | Number of subprocesses used to run the checks |
-| `max-complexity` | string | `""` | McCabe complexity threshold; empty leaves `C901` disabled |
-| `max-doc-length` | string | `""` | Maximum documentation line length; empty leaves `W505` disabled |
-| `max-line-length` | string | `""` | Maximum line length |
-| `output-file` | string | `""` | Path to write the report to |
-| `per-file-ignores` | string | `""` | Whitespace-separated `pattern:codes` pairs |
-| `require-plugins` | string | `""` | Plugins that must be installed; never masked by `exit-zero` |
-| `selected-codes` | string | `""` | Limit the report to these code prefixes |
-| `show-source` | boolean | `false` | Print the offending source line under each violation |
-| `statistics` | boolean | `false` | Print a count per violation code |
-| `targets` | string | `.` | Whitespace-separated files or directories; shell glob expansion is not performed |
-| `tee` | boolean | `true` | With `output-file`, also print the report to the job log |
-| `verbose` | boolean | `false` | Print more information about what flake8 is doing |
+| Parameter               | Type    | Default | Description                                                                                          |
+| ----------------------- | ------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `append-config-file`    | string  | `""`    | Extra configuration file read in addition to the discovered ones                                     |
+| `color`                 | enum    | `auto`  | Colour the output: `auto`, `always` or `never`                                                       |
+| `config-file`           | string  | `""`    | Authoritative configuration file; every other file is ignored                                        |
+| `count`                 | boolean | `false` | Print the total number of violations to standard output                                              |
+| `disable-noqa`          | boolean | `false` | Report violations on `# noqa` lines as well                                                          |
+| `doctests`              | boolean | `false` | Also check the syntax of doctests                                                                    |
+| `excluded-paths`        | string  | `""`    | Comma-separated exclusion globs, replaces the built-in list                                          |
+| `exit-zero`             | boolean | `false` | Exit successfully when violations are reported; critical failures still fail                         |
+| `extend-excluded-paths` | string  | `""`    | Comma-separated exclusion globs, added to the built-in list                                          |
+| `extend-ignored-codes`  | string  | `""`    | Codes added to the default ignore list                                                               |
+| `extend-selected-codes` | string  | `""`    | Codes added to the default selection                                                                 |
+| `extra-args`            | string  | `""`    | Whitespace-separated additional flake8 arguments; shell quoting and glob expansion are not evaluated |
+| `filename-patterns`     | string  | `""`    | Comma-separated filename globs visited during recursive searches                                     |
+| `format`                | string  | `""`    | Output formatter or `%`-style format string                                                          |
+| `ignored-codes`         | string  | `""`    | Codes to ignore, replaces the default ignore list                                                    |
+| `isolated`              | boolean | `false` | Ignore every configuration file                                                                      |
+| `jobs`                  | string  | `""`    | Number of subprocesses used to run the checks                                                        |
+| `max-complexity`        | string  | `""`    | McCabe complexity threshold; empty leaves `C901` disabled                                            |
+| `max-doc-length`        | string  | `""`    | Maximum documentation line length; empty leaves `W505` disabled                                      |
+| `max-line-length`       | string  | `""`    | Maximum line length                                                                                  |
+| `output-file`           | string  | `""`    | Path to write the report to                                                                          |
+| `per-file-ignores`      | string  | `""`    | Whitespace-separated `pattern:codes` pairs                                                           |
+| `require-plugins`       | string  | `""`    | Plugins that must be installed; never masked by `exit-zero`                                          |
+| `selected-codes`        | string  | `""`    | Limit the report to these code prefixes                                                              |
+| `show-source`           | boolean | `false` | Print the offending source line under each violation                                                 |
+| `statistics`            | boolean | `false` | Print a count per violation code                                                                     |
+| `targets`               | string  | `.`     | Whitespace-separated files or directories; shell glob expansion is not performed                     |
+| `tee`                   | boolean | `true`  | With `output-file`, also print the report to the job log                                             |
+| `verbose`               | boolean | `false` | Print more information about what flake8 is doing                                                    |
 
 ## Executor
 
@@ -326,10 +332,10 @@ A configurable CircleCI Python executor for running flake8.
 
 flake8 is not preinstalled. Run `flake8/install` before `flake8/execute`.
 
-| Parameter | Type | Default | Description |
-| --------- | ---- | ------- | ----------- |
-| `image` | string | `cimg/python:3.14` | Docker image used by the executor |
-| `resource_class` | enum | `small` | CircleCI resource class |
+| Parameter        | Type   | Default            | Description                       |
+| ---------------- | ------ | ------------------ | --------------------------------- |
+| `image`          | string | `cimg/python:3.14` | Docker image used by the executor |
+| `resource_class` | enum   | `small`            | CircleCI resource class           |
 
 Supported resource classes are `small`, `medium`, `medium+` and `large`.
 
@@ -352,12 +358,12 @@ The Orb source is stored under `src/` in unpacked Orb format.
 
 The CircleCI pipeline performs:
 
-- Orb linting
-- Orb packing
-- Orb review
-- ShellCheck
-- Integration tests
-- Production publishing from semantic version tags
+* Orb linting
+* Orb packing
+* Orb review
+* ShellCheck
+* Integration tests
+* Production publishing from semantic version tags
 
 The Orb slug has to exist in the registry before the first publish:
 
@@ -368,11 +374,12 @@ circleci orb create orbss/flake8 --no-prompt
 Production releases use Semantic Versioning tags:
 
 ```console
-v0.0.1
+v0.0.2
 ```
 
-The `v0.0.1` tag publishes Orb version `0.0.1`.
+The `v0.0.2` tag publishes Orb version `0.0.2`.
 
 ## License
 
 This project is released under the [MIT License](https://github.com/circleci-orbs-mamono210/flake8/blob/main/LICENSE).
+

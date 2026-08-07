@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.2] - 2026-08-08
+
+### Changed
+
+* Changed the flake8 and plugin installation command from `pip` to `python -m pip`.
+* Ensured that flake8 and its plugins are installed into the Python environment associated with the executor's `python` command instead of relying on the standalone `pip` executable found in `PATH`.
+* Updated the README examples to use `orbss/flake8@0.0.2`.
+
 ## [0.0.1] - 2026-08-07
 
 Initial release of the flake8 CircleCI Orb.
@@ -50,5 +58,6 @@ Initial release of the flake8 CircleCI Orb.
 * Prevented a repeated `output-file` step from appending to an earlier report, because flake8 opens the file in append mode.
 * Prevented unintended Bash pathname expansion when parsing `targets` and `extra-args`.
 
-[Unreleased]: https://github.com/circleci-orbs-mamono210/flake8/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/circleci-orbs-mamono210/flake8/compare/v0.0.2...HEAD
+[0.0.2]: https://github.com/circleci-orbs-mamono210/flake8/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/circleci-orbs-mamono210/flake8/releases/tag/v0.0.1
