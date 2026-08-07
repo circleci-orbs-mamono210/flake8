@@ -22,4 +22,4 @@ printf 'Installing:'
 printf ' %q' "${PACKAGES[@]}"
 printf '\n'
 
-pip install --upgrade "${PACKAGES[@]}"
+python -m pip install --upgrade "${PACKAGES[@]}"

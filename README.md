@@ -29,7 +29,7 @@ The default executor uses a CircleCI Python convenience image. flake8 is not pre
 version: 2.1
 
 orbs:
-  flake8: orbss/flake8@1.0.0
+  flake8: orbss/flake8@1.0.1
 
 jobs:
   execute-flake8:
@@ -59,7 +59,7 @@ The commands can be used with an existing Docker executor. Run `flake8/install` 
 version: 2.1
 
 orbs:
-  flake8: orbss/flake8@1.0.0
+  flake8: orbss/flake8@1.0.1
 
 jobs:
   execute-flake8:
@@ -225,7 +225,7 @@ Use `output-file` to write the report to a file. The parent directory is created
 version: 2.1
 
 orbs:
-  flake8: orbss/flake8@1.0.0
+  flake8: orbss/flake8@1.0.1
 
 jobs:
   execute-flake8:
@@ -378,10 +378,10 @@ circleci orb create orbss/flake8 --no-prompt
 Production releases use Semantic Versioning tags:
 
 ```console
-v1.0.0
+v1.0.1
 ```
 
-The `v1.0.0` tag publishes Orb version `1.0.0`.
+The `v1.0.1` tag publishes Orb version `1.0.1`.
 
 Starting with version 1.0.0, public Orb APIs follow Semantic Versioning. Backward-compatible fixes are released as patch versions, backward-compatible features as minor versions, and incompatible API changes as major versions.
 
