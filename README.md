@@ -29,7 +29,7 @@ The default executor uses a CircleCI Python convenience image. flake8 is not pre
 version: 2.1
 
 orbs:
-  flake8: orbss/flake8@0.0.2
+  flake8: orbss/flake8@1.0.0
 
 jobs:
   execute-flake8:
@@ -47,6 +47,8 @@ workflows:
 
 By default, flake8 checks the current working directory recursively and the job fails when any violation is reported. Adding `show-source: true` prints the offending line under each violation, which usually makes a failure actionable without opening the file.
 
+Before running the checks, `flake8/execute` prints the installed flake8 version using `flake8 --version`.
+
 ## Using an Existing Executor
 
 The commands can be used with an existing Docker executor. Run `flake8/install` when the selected image does not already provide flake8.
@@ -57,7 +59,7 @@ The commands can be used with an existing Docker executor. Run `flake8/install` 
 version: 2.1
 
 orbs:
-  flake8: orbss/flake8@0.0.2
+  flake8: orbss/flake8@1.0.0
 
 jobs:
   execute-flake8:
@@ -223,7 +225,7 @@ Use `output-file` to write the report to a file. The parent directory is created
 version: 2.1
 
 orbs:
-  flake8: orbss/flake8@0.0.2
+  flake8: orbss/flake8@1.0.0
 
 jobs:
   execute-flake8:
@@ -291,6 +293,8 @@ Using `python -m pip` ensures that packages are installed into the Python enviro
 ### `flake8/execute`
 
 Runs flake8 against the selected source files or directories.
+
+Before the linting command runs, the Orb reports the installed flake8 version with `flake8 --version`.
 
 | Parameter               | Type    | Default | Description                                                                                          |
 | ----------------------- | ------- | ------- | ---------------------------------------------------------------------------------------------------- |
@@ -374,10 +378,12 @@ circleci orb create orbss/flake8 --no-prompt
 Production releases use Semantic Versioning tags:
 
 ```console
-v0.0.2
+v1.0.0
 ```
 
-The `v0.0.2` tag publishes Orb version `0.0.2`.
+The `v1.0.0` tag publishes Orb version `1.0.0`.
+
+Starting with version 1.0.0, public Orb APIs follow Semantic Versioning. Backward-compatible fixes are released as patch versions, backward-compatible features as minor versions, and incompatible API changes as major versions.
 
 ## License
 
